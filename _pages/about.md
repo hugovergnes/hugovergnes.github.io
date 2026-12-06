@@ -25,18 +25,19 @@ latest_posts:
   limit: 3
 ---
 
-I train models from scratch and work out whether they actually hold up past benchmark numbers.
+I build models and find out where they break.
 
-Right now that means video understanding at Apple. Before that I spent 4 years at **Whiterabbit.ai** on WRClear, a
-software-as-a-medical-device combining autonomous and assistive AI for screening
-mammography — developing and evaluating models across several clinical tasks, and
-leading statistical studies designed to demonstrate the device's benefits to the
-FDA.
+I'm a machine learning engineer at Apple. Across everything I do, two
+questions keep coming back: how to train models efficiently, and how to tell whether they hold up outside the conditions they were trained in.
 
-In the evenings I pretrain language models. The most recent one is
-[little-lm](/projects/little-lm/): 3.8B parameters, trained from random weights to 0.384 CORE for
-$998 on rented GPUs. I wanted to watch language emerge from noise myself, and to learn
-the parts you only learn by starting from scratch.
+I also explore them independently:
 
-I studied applied mathematics at **École Polytechnique** and statistics at
-**Stanford**.
+- **[little-lm](/projects/little-lm/)**: a 3.8B language model pretrained from random weights to 0.384 CORE
+  for under $1,000 of compute.
+- **[World models under visual shift](/jepa-world-model/)**: a from-scratch JEPA world model that matches a
+  DINOv2-based one in its training world, then falls to random when only the colours change.
+
+A few things I believe:
+
+- Build things you'd be comfortable explaining to the people they affect.
+- Details matter more than you think.
