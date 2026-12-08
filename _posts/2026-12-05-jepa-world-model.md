@@ -251,13 +251,13 @@ of data. There are still no blue apples in the world. Will it break the same way
 Part 3 gives a partial answer. DINOv2 most likely learned its colour robustness from the
 augmentations it was pretrained with. It was able to keep the local structure of the embedding space intact under every shift I tried. But the embeddings were still shifted: the predictor only ever learned to walk on the "in-distribution" part of the space. The predictor does not necessarily know what happens to the blue apple when you push it, because it landed somewhere the predictor was never trained on. In the end, pretraining the encoder is not enough if the predictor can't cope.
 
-Of the two failures, scrambling is the catastrophic one, and it's the one pretraining and two-view largely fix. What's left is sliding, and when the map slides, the information is still there, just in the wrong place. So it might be fixable
-without touching the encoder at all.
+## What's next ?
+
+Of the 2 failures, scrambling of the embedding space is the catastrophic one because that's where the information got destroyed in an irrecoverable way (without more training of course). But it's the one pretraining and two-view largely fix. So future experiments should concentrate on sliding.
 
 Everything in this post trained on a single consumer GPU: a LeWM model takes about 3.6 hours
 on my RTX 5090, and it plans as well as a world model built on a frozen foundation encoder.
-That's what SIGReg buys. If the encoder itself could be pretrained the same way, robust world
-models wouldn't need a massive compute budget.
+That's what SIGReg buys but the encoder only ever saw PushT. With [little-lm](/little-lm-3-8b/), I pretrained a language model from scratch for $998. I'd like to try the same thing here: pretrain the encoder with SIGReg on a lot of diverse video, and see if a single researcher on a budget can get the robustness DINOv2 has. Of course, this will present many challenges (dataset, evaluation, limited compute, etc.), but this technology will shape the future, so it shouldn't only be built by big labs.
 
 I list a few other experiments I'd like to run next in Appendix F.
 
