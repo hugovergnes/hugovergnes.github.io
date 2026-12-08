@@ -5,16 +5,12 @@ layout: post
 categories: AI
 ---
 
-**TL;DR.** I reproduced LeWM, a world model trained from scratch with SIGReg, on PushT, then
-changed the colours.
-- **At home, it's excellent.** With a 5.5M-parameter encoder trained from scratch, it ties a
-  world model built on frozen DINOv2-S that also gets the agent's true state (92.1 vs 91.0, n=1000), plans ~90x faster, and beats the
-  VICReg-based PLDM by ~18 points.
-- **Change only the colours and it falls to random on almost every colour shift.** PLDM falls the same way, so the cause is
-  training on a single world, not the regulariser.
-- **Augmentation alone makes it worse; invariance has to be in the loss.** A two-view
-  invariance term brings it level with pixels-only DINO-WM on held-out shifts (51 vs 48), for
-  ~10 points at home.
+**TL;DR.** I built a small world model trained from scratch with SIGReg on PushT, reproducing the results of LeWM. Then I put it in a world where the colours changed and everything broke.
+- **In distribution, it's excellent.** With a 5.5M-parameter encoder trained from scratch, it ties a
+  world model built on frozen DINOv2-S that also gets the agent's true state (92.1 vs 91.0, n=1000). It plans ~90x faster, and beats the VICReg-based PLDM by ~18 points.
+- **Change only the colours and it falls to random on almost every colour shift.** PLDM falls the same way, so the cause is training on a single world, not the regulariser.
+- **Invariance has to be in the loss.** A two-view
+  invariance term brings it level with pixels-only DINO-WM on held-out shifts (51 vs 48), at a cost of ~10 points in distribution.
 - **A shift can scramble the embedding map or slide it.** Pretraining and two-view largely
   prevent the scrambling. Nothing I tried prevents the sliding, which is now the main failure.
 
@@ -154,7 +150,7 @@ rollout the prediction errors grow 3.3 times larger than the motion itself. The 
 up ranking noise.
 
 In the end, showing the model many looks doesn't make it ignore them. The model only ignores
-something when its loss punishes it for keeping it. With augmentation alone, nothing did because SIGReg was happy to spread samples based on colors. That's what the two-view setup adds next.
+something when its loss punishes it for keeping it. With augmentation alone, nothing did because SIGReg was happy to spread samples based on colours. That's what the two-view setup adds next.
 
 So the natural next step is to train the model in a way that punishes it for spreading the point cloud based on undescriptive "look" features. A 2-view approach is suited for that: take a clip and augment it twice, so we get two views the same world state.
 
