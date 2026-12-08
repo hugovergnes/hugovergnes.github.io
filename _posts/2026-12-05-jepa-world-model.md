@@ -249,11 +249,7 @@ I keep coming back to one picture: blue apples. Say you pretrain a JEPA on a mas
 of data. There are still no blue apples in the world. Will it break the same way?
 
 Part 3 gives a partial answer. DINOv2 most likely learned its colour robustness from the
-augmentations it was pretrained with. It keeps the map intact under every shift I tried.
-So a blue apple would still be recognised as an apple. But the map
-still slides, and the predictor only ever learned to walk on one part of it. So the blue apple
-might still be mispredicted, because its embedding lands on ground the predictor has never
-walked. In the end, pretraining the encoder is not enough if the predictor can't cope.
+augmentations it was pretrained with. It was able to keep the local structure of the embedding space intact under every shift I tried. But the embeddings were still shifted: the predictor only ever learned to walk on the "in-distribution" part of the space. The predictor does not necessarily know what happens to the blue apple when you push it, because it landed somewhere the predictor was never trained on. In the end, pretraining the encoder is not enough if the predictor can't cope.
 
 Of the two failures, scrambling is the catastrophic one, and it's the one pretraining and two-view largely fix. What's left is sliding, and when the map slides, the information is still there, just in the wrong place. So it might be fixable
 without touching the encoder at all.
