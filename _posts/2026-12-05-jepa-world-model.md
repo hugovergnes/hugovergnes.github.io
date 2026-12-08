@@ -27,17 +27,17 @@ re-rendered eval, n=100, mean over seeds.*
 ## Part 0. Context
 
 An embedding is only useful if its geometry is right: similar things close together & meaningful directions. The first option is to let it emerge, through auto-regressive training for example.
-You never ask for it explicitly, but it has been demonstrated that these nice properties do emerge. It can be compute and data intensive. Another alternative is to directly shape it through the loss. In self-supervised learning, that is the objective. But most methods do it by telling the embedding space what not to be: they focus on avoiding collapse. This works either by constraining a few statistics (VICReg) or by asymmetric tricks in training (stop-gradient, EMA teachers).
+You never ask for it explicitly, but it has been largely demonstrated that these properties emerge. The downside is that it can be compute and data intensive. The second option (explored in this post) is to directly shape it through the loss. Most methods do it by telling the embedding space what not to be: they focus on avoiding collapse. This works either by constraining a few statistics (VICReg) or by asymmetric tricks in training (stop-gradient, EMA teachers).
 
 SIGReg flips that logic: it tells the embedding point cloud what it needs to be (an isotropic Gaussian). This has some nice theoretical backing (the best distribution when the downstream task is unknown), and it is a single regularisation term in the loss. LeWM uses it to train a world model, an encoder and a predictor trained end to end that plan in embedding space. The LeWM paper also reports needing a relatively small amount of compute to make it viable (no teacher network helps a lot). So it's particularly friendly to an individual researcher!
 
 So I took some time, got my hands dirty and created some experiments around SIGReg! For this blog,
 I mainly wanted to reproduce some results on my 5090 and stress test the SIGReg solution with some
-out-of-distribution transformations at eval time.
+out-of-distribution transformations at inference time.
 
 The LeWM paper tests on four environments. For simplicity, I mostly worked with PushT: a small agent pushes a T block onto a target. Success is when the block is close enough to the target within a budget (20 px and 20° within 50 steps). Unlike RL, the model is never given a reward. It learns from observing trajectories (frames and actions). During inference, the model gets a start and goal image.
 
-For planning, I use the standard pipeline from DINO-WM and LeWM. A CEM planner samples 300 candidate action sequences, the predictor rolls each one out in embedding space, and the planner keeps the 30 whose final embedding lands closest to the goal’s. Then re-samples around them a second time, and a third, and so on, up to 30 rounds of refinement. With a 50-step budget, it plans 25 steps, executes them, then replans once from where it actually ended up.
+For planning, I use the standard pipeline from DINO-WM and LeWM. The CEM planner samples 300 candidate action sequences. The predictor rolls them out and the planner keeps the 30 whose final embedding lands closest to the goal’s. We do that up to 30 rounds of refinement. With a 50-step budget, it plans 25 steps, executes them, then replans once from where it actually ended up.
 
 I looked at 3 models:
 - **DINO-WM**: It's the pretrained baseline. A frozen DINOv2 encoder and a trained predictor on top.
@@ -46,7 +46,7 @@ I looked at 3 models:
 
 Note that the published DINO-WM also receives the agent's true position and velocity from the simulator. LeWM and PLDM see pixels only. I report DINO-WM + proprio where I compare with the paper, and a pixels-only DINO-WM wherever robustness is the question.
 
-To evaluate those models, each episode starts on a frame of a recorded trajectory, and the goal is the frame 25 steps later, so the goal state is always reachable. Within each comparison, every model faces exactly the same episodes. That lets me compare models episode by episode, which is more precise than comparing two overall success rates. I report the paired difference with a 95% confidence interval, and an exact McNemar test on the episodes where the two models disagree (Appendix A).
+To evaluate those models, each episode starts on a frame of a recorded trajectory, and the goal is the frame 25 steps later, so the goal state is always reachable. The inference set is set once and for all, every model is evaluated exactly on the same episodes. That lets me compare models episode by episode, which is more precise than comparing two noisy success rates. I report the paired difference with a 95% confidence interval, and an exact McNemar test on the episodes where the two models disagree (Appendix A).
 
 ## Part 1. Reproduction
 
@@ -251,7 +251,7 @@ augmentations it was pretrained with. It keeps the map intact under every shift 
 So a blue apple would still be recognised as an apple. But the map
 still slides, and the predictor only ever learned to walk on one part of it. So the blue apple
 might still be mispredicted, because its embedding lands on ground the predictor has never
-walked. Pretraining the encoder is not enough; the predictor has to cope too.
+walked. In the end, pretraining the encoder is not enough if the predictor can't cope.
 
 Of the two failures, scrambling is the catastrophic one, and it's the one pretraining and two-view largely fix. What's left is sliding, and when the map slides, the information is still there, just in the wrong place. So it might be fixable
 without touching the encoder at all.
