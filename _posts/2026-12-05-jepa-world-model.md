@@ -261,6 +261,9 @@ That's what SIGReg buys but the encoder only ever saw PushT. With [little-lm](/l
 
 I list a few other experiments I'd like to run next in Appendix F.
 
+---
+{: style="margin: 4rem 0; border-top: 3px solid var(--global-theme-color)" }
+
 ## Appendix
 
 ### A. Statistics for the in-distribution comparison (Part 1)
