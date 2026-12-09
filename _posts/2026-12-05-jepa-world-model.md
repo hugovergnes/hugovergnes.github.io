@@ -205,43 +205,35 @@ A shift perturbs the embedding in two ways:
 - It can scramble the map. This is more catastrophic, because if the encoder no longer separates the states then the predictor no longer knows where it is on the map.
 - It can slide the whole map somewhere else. The information is not strictly destroyed, but the predictor has never seen this part of the map before, so it might not be able to "walk" it correctly.
 
-I measured both on a small diagnostic set of 64 episodes, encoding each start frame clean and under every shift. For the scrambling, I use nearest-neighbour accuracy: for each shifted frame, is the closest clean embedding its own? Random guessing would be right 1 time in 64. For the sliding, I measure how far the shift moves the frame, relative to the walk the planner has to make, from the clean start to the clean goal. A move of 1.0 means the shift alone drops the frame as far from its usual spot as the whole walk from start to goal.
+I measured both on a small diagnostic set of 64 episodes, encoding each start frame clean and under every shift. For the scrambling, I use nearest-neighbour accuracy: for each shifted frame, is the closest clean embedding its own? For the sliding, I take the distance between the clean and shifted embeddings of the same frame and divide it by the distance from clean start to goal. So at 1.0, changing the colours moves the embedding as much as going from start to goal.
 
 ![Where it breaks](/assets/img/jepa/where_it_breaks.svg)
 
-*Figure 4. Left: nearest-neighbour accuracy, the scrambling (chance = 1/64). Right: how far
-the shift slides the embedding, as a fraction of the walk from clean start to clean goal. 64
-episodes, mean over seeds.*
+*Figure 4. Left: nearest-neighbour accuracy. Right: distance between the clean and 
+shifted embeddings, divided by the start-to-goal distance. 64 episodes, mean over seeds.*
 
-The slide turns out to be what matters most. Across the 16 shifts, how far the frame slides
-predicts planning success in every model (Spearman −0.76 for LeWM, −0.85 for two-view, −0.86
-for DINO-WM). The further the frame is dropped from its usual spot, the worse the planning.
+How far the frame slides predicts planning success in every model (Spearman −0.76 for LeWM, −0.85 for two-view, −0.86 for DINO-WM, across the 16 shifts): the further it slides, the worse the planning.
 
-But the two measures together show that the models fail in different ways.
+But the models fail in different ways.
 
-LeWM does both. On the beige, gray, black and dark-green backgrounds, the map is scrambled:
-accuracy is around chance, and the frame also slides about a full walk. The agent recolours only has a single failure mode: the map stays intact ~85% of the cases, but the frame slides 0.5–0.64 of the walk, and LeWM
-still fails. The state is readable, so the most likely culprit is the predictor, walking on a
-part of the map it never saw in training. The starting point of the "walk" itself is fine, 
-the predictor just has to do it on unfamiliar ground.
+LeWM does both. On the beige, gray, black and dark-green backgrounds, the map is scrambled: accuracy is around chance, and the frame also slides by about 1.0. The agent recolours only have a single failure mode: accuracy stays around 85%, but the frame slides by 0.5–0.64, and LeWM still fails. The state is readable, so the most likely culprit is the predictor, which never saw this part of the map in training.
 
-DINO-WM never scrambles. Its a testament to the pretraining effectively splitting states. 
+DINO-WM never scrambles. It's a testament to the pretraining effectively splitting states. 
 It only slides, and it fails where the slide is largest: the paper texture (2.2× the walk), the
 dark-green background (1.8×) and the black background (1.7×). This is the same failure case as we have seen for LeWM's agent recolours.
 
-Two-view sits in between. It keeps the map intact on the recolours and the texture (0.94 or
-more) and slides less than half a walk, which is where it rescued planning. But it still scrambles on
-the gray, black and dark-green backgrounds and on the yellow block (0.35 or less), which is
-exactly where it still fails.
+Two-view sits in between. It keeps the map intact on 12 of the 16 shifts (0.94 or
+more) and slides less than half a walk, which is enough to rescue planning on some of them. But it still scrambles on
+the gray, black and dark-green backgrounds and on the yellow block (0.35 or less), and planning fails there.
 
-So robustness needs two things: an encoder that keeps the map intact, and a predictor that
-copes when the map slides. Pretraining for DINO-WM, and two-view to a large extent, seem to
-buy the first. Nothing I tried here buys the second.
+So we see that robustness needs two things: 
+- An encoder that keeps the map intact
+- A predictor that copes when the map slides. 
 
-A quick note: the slides are measured in each model's own units (relative to its own walk),
-so comparing them across models is only rough. I also checked whether start-to-goal distances
-keep their order under the shift, but it predicts LeWM's success poorly (Spearman 0.41), so I
-left it out.
+Pretraining for DINO-WM, and two-view to a large extent, seem to buy the first. Nothing I tried here buys the second.
+
+Note: the slides are measured in each model's own units (relative to its own walk),
+so comparing them across models is only rough.
 
 ## Closing thoughts
 
