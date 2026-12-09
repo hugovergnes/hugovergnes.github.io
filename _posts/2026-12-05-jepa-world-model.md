@@ -106,7 +106,7 @@ line: random policy (4.4). Numbers in Appendix D.*
 
 Wow! LeWM and PLDM fall to random-policy level on every colour shift except the small goal marker. PLDM collapses exactly like LeWM, so the regulariser isn't the cause. Beige is as fatal as black. Recolouring the small goal costs LeWM a third (89 → 62); recolouring anything large costs everything.
 
-On the other hand, pixels-only DINO-WM keeps most of its score (mean 56 over the 8 shifts vs LeWM's 21). Proprio helps everywhere: it adds 11 points with no shift and up to 25 on the gray background. It was expected that proprio made the largest difference when the image is hard to read.
+On the other hand, pixels-only DINO-WM keeps most of its score (mean 56 over the 8 shifts vs LeWM's 21). Proprio helps everywhere: it adds 11 points with no shift and up to 25 on the gray background. As expected, proprio makes the largest difference when the image is hard to read.
 
 Alright, how to fix then? The simplest fix would be to apply augmentations, as an attempt to steer the model toward the things that actually describe the world. Like the shape of the T instead of its colour. DINO-WM probably gets a lot of its robustness from the augmentations DINOv2 was trained
 with, so I just borrowed those: colour jitter, grayscale and blur. One draw per clip, applied to all its frames, so each clip looks like a consistent "other world", just like an eval shift.
@@ -133,7 +133,7 @@ That blog would be boring if that worked.
 | 5-step rollout error / motion | 0.15 | **3.3** |
 
 Even on a single run, it completely broke: from 92 to 11 with no shift at all (n=1000).
-Under shift (n=50), it scores 0–6% on every development shift.
+Under shift (n=50), it scored 0–6% on every development shift.
 
 Why? Recall the two pressures LeWM trains under: predict the next frame's embedding, and
 (SIGReg) keep the embeddings of a batch spread out like a round Gaussian. SIGReg doesn't care
@@ -165,7 +165,7 @@ objective helps, not that the problem is solved. And it's not free: training tak
 twice as long (every clip is encoded twice), and the model gets worse at home, 82.7 ± 2.3 in
 distribution (standard eval, n=1000) vs 92.1 for plain LeWM.
 
-I also tried a variant with DINO-style views. It was worse without shifts (71.6 ± 8.2) and erratic across seeds under shift (beige background: 45 ± 37), so I stick with the plain one.
+I also tried a variant with DINO-style views. It was worse without shifts (71.6 ± 8.2) and erratic across seeds under shift (beige background: 45 ± 37), so I stuck with the plain one.
 
 But on the held-out shifts, it roughly doubles LeWM's average, from 26.8 to 51.0.
 
@@ -205,7 +205,7 @@ A shift perturbs the embedding in two ways:
 - It can scramble the map. This is more catastrophic, because if the encoder no longer separates the states then the predictor no longer knows where it is on the map.
 - It can slide the whole map somewhere else. The information is not strictly destroyed, but the predictor has never seen this part of the map before, so it might not be able to "walk" it correctly.
 
-I measured both on a small diagnostic set of 64 episodes, encoding each start frame clean and under every shift. For the scrambling, I use nearest-neighbour accuracy: for each shifted frame, is the closest clean embedding its own? For the sliding, I take the distance between the clean and shifted embeddings of the same frame and divide it by the distance from clean start to goal. So at 1.0, changing the colours moves the embedding as much as going from start to goal.
+I measured both on a small diagnostic set of 64 episodes, encoding each start frame clean and under every shift. For the scrambling, I used nearest-neighbour accuracy: for each shifted frame, is the closest clean embedding its own? For the sliding, I took the distance between the clean and shifted embeddings of the same frame and divided it by the distance from clean start to goal. So at 1.0, changing the colours moves the embedding as much as going from start to goal.
 
 ![Where it breaks](/assets/img/jepa/where_it_breaks.svg)
 
@@ -241,11 +241,11 @@ I keep coming back to one picture: blue apples. Say you pretrain a JEPA on a mas
 of data. There are still no blue apples in the world. Will it break the same way?
 
 Part 3 gives a partial answer. DINOv2 most likely learned its colour robustness from the
-augmentations it was pretrained with. It was able to keep the local structure of the embedding space intact under every shift I tried. But the embeddings were still shifted: the predictor only ever learned to walk on the "in-distribution" part of the space. The predictor does not necessarily know what happens to the blue apple when you push it, because it landed somewhere the predictor was never trained on. In the end, pretraining the encoder is not enough if the predictor can't cope.
+augmentations it was pretrained with. It keeps the local structure of the embedding space intact under every shift I tried. But the embeddings are still shifted: the predictor only ever learned to walk on the "in-distribution" part of the space. The predictor does not necessarily know what happens to the blue apple when you push it, because it lands somewhere the predictor was never trained on. In the end, pretraining the encoder is not enough if the predictor can't cope.
 
 ## What's next ?
 
-Of the 2 failures, scrambling of the embedding space is the catastrophic one because that's where the information got destroyed in an irrecoverable way (without more training of course). But it's the one pretraining and two-view largely fix. So future experiments should concentrate on sliding.
+Of the 2 failures, scrambling of the embedding space is the catastrophic one because that's where the information gets destroyed in an irrecoverable way (without more training of course). But it's the one pretraining and two-view largely fix. So future experiments should concentrate on sliding.
 
 Everything in this post trained on a single consumer GPU: a LeWM model takes about 3.6 hours
 on my RTX 5090, and it plans as well as a world model built on a frozen foundation encoder.
