@@ -3,6 +3,7 @@ title: "Nothing moved, everything broke: from-scratch world models under visual 
 description: A from-scratch LeWM world model matches a frozen-DINOv2 world model on PushT, then falls to random when only the colours change.
 layout: post
 categories: AI
+og_image: /assets/img/jepa/og_image.png
 ---
 
 > **TL;DR.** I built a small world model trained from scratch with SIGReg on PushT, reproducing the results of LeWM. Then I put it in a world where the colours changed and everything broke.
