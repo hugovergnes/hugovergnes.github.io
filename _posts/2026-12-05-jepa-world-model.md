@@ -245,13 +245,12 @@ augmentations it was pretrained with. It keeps the local structure of the embedd
 
 ## What's next ?
 
-Of the 2 failures, scrambling of the embedding space is the catastrophic one because that's where the information gets destroyed in an irrecoverable way (without more training of course). But it's the one pretraining and two-view largely fix. So future experiments should concentrate on sliding.
+Of the 2 failures, scrambling of the embedding space is the catastrophic one because that's where the information gets destroyed in an irrecoverable way (without more training of course).  The good news is that pretraining largely fixes it. The bad news is that DINOv2's pretraining took a massive amount of compute.
 
-Every model in this post can be trained on a single consumer GPU: a LeWM model takes about 3.6 hours
-on my RTX 5090, and it plans as well as a world model built on a frozen foundation encoder.
+So the first thing I'd like to try is to get there on a budget. Every model in this post can be trained on a single consumer GPU: a LeWM model takes about 3.6 hours on my RTX 5090, and it plans as well as a world model built on a frozen foundation encoder.
 That's what SIGReg buys but the encoder only ever saw PushT. With [little-lm](/little-lm-3-8b/), I pretrained a language model from scratch for $998. I'd like to try the same thing here: pretrain the encoder with SIGReg on a lot of diverse video, and see if a single researcher on a budget can get the robustness DINOv2 has. Of course, this will present many challenges (dataset, evaluation, limited compute, etc.), but this technology will shape the future, so it shouldn't only be built by big labs.
 
-I list a few other experiments I'd like to run next in Appendix F.
+Even if that works, it would still leave the sliding. Even DINO-WM suffers from it, so the predictor needs its own fix. I list a few ideas in Appendix F, along with other experiments I'd like to run.
 
 ---
 {: style="margin: 4rem 0; border-top: 3px solid var(--global-theme-color)" }
@@ -363,8 +362,7 @@ planner's goal is a separate goal image.*
 A few experiments I'd like to run next. The first two follow from Part 3: if sliding is the
 failure that's left, it might be fixable without touching the encoder. Train the predictor on
 slid embeddings, so the drop-off point is no longer unknown ground. Or, even cheaper, estimate
-the slide at test time and subtract it. I haven't tested either, but they're where I'd look
-first.
+the slide at test time and subtract it. I haven't tested either.
 
 For Part 2, a simpler fix I only thought of afterwards: apply the same augmentation to every clip in a batch. If all clips share one look,
 SIGReg can't spread the batch by look anymore, so the shortcut from Part 2 disappears without
