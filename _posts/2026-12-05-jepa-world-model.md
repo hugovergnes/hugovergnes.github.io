@@ -303,7 +303,7 @@ The multi-seed study (3 seeds per model, 2 for DINO-WM, 17 conditions) ran on B2
 
 Shifted episodes need start and goal images rendered live from the simulator rather than
 taken from the dataset. With no shift applied, that alone costs LeWM 3.7 points (n=1000,
-paired). I've found that it is the start frame that mostly affect this re-rendering drop.
+paired). I've found that it is the start frame that mostly affects this re-rendering drop.
 
 | LeWM, n=1000 | goal from dataset | goal rendered live |
 |---|---|---|
@@ -312,8 +312,8 @@ paired). I've found that it is the start frame that mostly affect this re-render
 
 Putting the dataset frames back reproduces the standard eval episode for episode
 (90.5 = 90.5 at n=200), and live renders match dataset frames to compression level. I'm unsure
-why so small a difference costs points is untested; a likely reason is that the first plan comes
-from the start frame alone and runs open-loop for half the episode.
+why so small a difference costs points; a likely reason is that the first plan comes
+from the start frame alone and runs open-loop for half the episode, but I haven't tested it.
 
 So the shift results compare against their own re-rendered "no shift", never against the standard eval. Different n
 also means different episodes, so numbers are only compared within same eval and same n. That
