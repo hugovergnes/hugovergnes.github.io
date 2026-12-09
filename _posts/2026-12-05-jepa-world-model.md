@@ -247,7 +247,7 @@ augmentations it was pretrained with. It keeps the local structure of the embedd
 
 Of the 2 failures, scrambling of the embedding space is the catastrophic one because that's where the information gets destroyed in an irrecoverable way (without more training of course). But it's the one pretraining and two-view largely fix. So future experiments should concentrate on sliding.
 
-Everything in this post trained on a single consumer GPU: a LeWM model takes about 3.6 hours
+Every model in this post can be trained on a single consumer GPU: a LeWM model takes about 3.6 hours
 on my RTX 5090, and it plans as well as a world model built on a frozen foundation encoder.
 That's what SIGReg buys but the encoder only ever saw PushT. With [little-lm](/little-lm-3-8b/), I pretrained a language model from scratch for $998. I'd like to try the same thing here: pretrain the encoder with SIGReg on a lot of diverse video, and see if a single researcher on a budget can get the robustness DINOv2 has. Of course, this will present many challenges (dataset, evaluation, limited compute, etc.), but this technology will shape the future, so it shouldn't only be built by big labs.
 
@@ -298,7 +298,7 @@ DINO-WM trained without `torch.compile` (~15% slower), so the like-for-like trai
 ~3.5x. The ~90x eval gap is structural: DINO-WM's predictor rolls out 3 × 256 patch tokens
 per step, the others 3 pooled embeddings.
 
-The multi-seed study (3 seeds per model, 2 for DINO-WM, 17 conditions) ran on B200s rather than the 5090. 
+The multi-seed study (3 seeds per model, 2 for DINO-WM, 17 conditions) ran on B200s out of convenience. Every run fits on the 5090. 
 ### C. The re-rendered evaluation costs a few points
 
 Shifted episodes need start and goal images rendered live from the simulator rather than
