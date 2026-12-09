@@ -76,8 +76,7 @@ episodes).*
 The last column is the one the rest of this post builds on. To apply a visual shift, I have to
 render the start and goal frames myself, so every shift result from here on, "no shift" included,
 comes from this re-rendered eval. It uses a different set of episodes, and re-rendering costs
-a few points (Appendix C), so don't compare it with the standard eval column. With pixels only on both sides, LeWM is the best model at
-home by ~20 points: 88.7 vs 68.0 for DINO-WM. Then we change the colours.
+a few points (Appendix C), so don't compare it with the standard eval column. With pixels only on both sides, LeWM is the best model at home by ~20 points: 88.7 vs 68.0 for DINO-WM. Then we change the colours.
 
 ## Part 2. A look into distribution shift
 
@@ -119,7 +118,7 @@ block goes red. The model never sees a red block on a white floor during trainin
 also why I turned solarization off: on PushT it recolours each object separately, which would
 have leaked the eval shifts.
 
-That blog would be boring if that worked.
+This blog would be boring if that worked.
 
 **DINOv2-style photometric augmentation, one draw per clip (`lewm_aug`)**
 
@@ -156,7 +155,7 @@ up ranking noise.
 In the end, showing the model many looks doesn't make it ignore them. The model only ignores
 something when its loss punishes it for keeping it. With augmentation alone, nothing did because SIGReg was happy to spread samples based on colours.
 
-So the natural next step is to train the model in a way that punishes it for spreading the point cloud based on undescriptive "look" features. A 2-view approach is suited for that: take a clip and augment it twice, so we get two views the same world state.
+So the natural next step is to train the model in a way that punishes it for spreading the point cloud based on undescriptive "look" features. A 2-view approach is suited for that: take a clip and augment it twice, so we get two views of the same world state.
 
 We tell the model "these are the same state": an invariance term pulls the embeddings of the two views together, and the predictor has to predict one view's future from the other view (cross-view prediction). Now encoding the look costs something, since two looks of the same frame must land in the same place. The only thing left that's worth encoding is what the two views share: where the block and the agent are. It's the same idea as the view-consistency terms in DINOv2 and LeJEPA.
 
@@ -297,7 +296,8 @@ DINO-WM trained without `torch.compile` (~15% slower), so the like-for-like trai
 ~3.5x. The ~90x eval gap is structural: DINO-WM's predictor rolls out 3 × 256 patch tokens
 per step, the others 3 pooled embeddings.
 
-The multi-seed study (3 seeds per model, 2 for DINO-WM, 17 conditions) ran on B200s out of convenience. Every run fits on the 5090. 
+The multi-seed study (3 seeds per model, 2 for DINO-WM, 17 conditions) ran on B200s out of convenience. Every run fits on the 5090.
+
 ### C. The re-rendered evaluation costs a few points
 
 Shifted episodes need start and goal images rendered live from the simulator rather than
