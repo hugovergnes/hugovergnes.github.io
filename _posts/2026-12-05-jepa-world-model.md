@@ -13,15 +13,15 @@ categories: AI
 > - **Invariance has to be in the loss.** A two-view
 >   invariance term brings it level with pixels-only DINO-WM on held-out shifts (51 vs 48), at a cost of ~7 points in distribution.
 > - **A shift can scramble the embedding map or slide it.** Pretraining and two-view largely
->   prevent the scrambling. Nothing I tried prevents the sliding, which is now the main failure.
+>   prevent the scrambling. Nothing I tried prevents the sliding.
 {: .block-tip style="font-size: 1rem" }
 
 ![Figure 1](/assets/img/jepa/figure1.svg)
 
-*Figure 1. **(a)** The training world and five held-out shifts: same positions and physics,
+*Figure 1. **(a)** The training world and five held-out shifts: same positions and physics but
 different look. **(b)** Planning success with no shift vs the mean of eight held-out shifts.
-LeWM is the best model at home and among the worst away; DINO-WM (frozen pretrained encoder,
-pixels only) loses much less; a two-view objective brings LeWM level with it. PushT,
+LeWM is the best model at home and among the worst away. DINO-WM (frozen pretrained encoder,
+pixels only) loses much less and a two-view objective brings LeWM level with it. PushT,
 re-rendered eval, n=100, mean over seeds.*
 
 ## Part 0. Context
@@ -29,24 +29,24 @@ re-rendered eval, n=100, mean over seeds.*
 An embedding is only useful if its geometry is right: similar things close together & meaningful directions. The first option is to let it emerge, through auto-regressive training for example.
 You never ask for it explicitly, but it has been largely demonstrated that these properties emerge. The downside is that it can be compute and data intensive. The second option (explored in this post) is to directly shape it through the loss. Most methods do it by telling the embedding space what not to be: they focus on avoiding collapse. This works either by constraining a few statistics (VICReg) or by asymmetric tricks in training (stop-gradient, EMA teachers).
 
-SIGReg flips that logic: it tells the embedding point cloud what it needs to be (an isotropic Gaussian). This has some nice theoretical backing (the best distribution when the downstream task is unknown), and it is a single regularisation term in the loss. LeWM uses it to train a world model, an encoder and a predictor trained end to end that plan in embedding space. The LeWM paper also reports needing a relatively small amount of compute to make it viable (no teacher network helps a lot). So it's particularly friendly to an individual researcher!
+SIGReg flips that logic: it tells the embedding point cloud what it needs to be (an isotropic Gaussian). This has some nice theoretical backing (the best distribution when the downstream task is unknown), and it is a single regularisation term in the loss. LeWM uses it to train a world model, an encoder and a predictor trained end to end that plan in embedding space. The LeWM paper also reports needing a relatively small amount of compute to make it viable, due to the absence of a teacher network amongst other things. So it's particularly friendly to an individual researcher!
 
-So I took some time, got my hands dirty and created some experiments around SIGReg! For this blog,
+So I took some time, got my hands dirty and created some experiments around SIGReg. For this blog,
 I mainly wanted to reproduce some results on my 5090 and stress test the SIGReg solution with some
 out-of-distribution transformations at inference time.
 
 The LeWM paper tests on four environments. For simplicity, I mostly worked with PushT: a small agent pushes a T block onto a target. Success is when the block is close enough to the target within a budget (20 px and 20° within 50 steps). Unlike RL, the model is never given a reward. It learns from observing trajectories (frames and actions). During inference, the model gets a start and goal image.
 
-For planning, I use the standard pipeline from DINO-WM and LeWM. The CEM planner samples 300 candidate action sequences. The predictor rolls them out and the planner keeps the 30 whose final embedding lands closest to the goal’s. We do that up to 30 rounds of refinement. With a 50-step budget, it plans 25 steps, executes them, then replans once from where it actually ended up.
+For planning, I use the standard pipeline from DINO-WM and LeWM. The CEM planner samples 300 candidate action sequences. The predictor rolls them out and the planner keeps the 30 whose final embedding lands closest to the goal’s. We do that up to 30 rounds of refinement. With a 50-step budget, it plans 25 steps, executes them then replans once from where it actually ended up.
 
 I looked at 3 models:
 - **DINO-WM**: It's the pretrained baseline. A frozen DINOv2 encoder and a trained predictor on top.
 - **LeWM**: The pièce de résistance. A small encoder trained from scratch, end to end with the predictor, kept from collapsing by SIGReg.
-- **PLDM**: Regularised with VICReg instead of SIGReg. It’s useful as a control: both are trained from scratch, end to end, each with its own best recipe. If LeWM beats PLDM, the credit goes to the SIGReg recipe, not to training from scratch.
+- **PLDM**: Regularised with VICReg instead of SIGReg. It’s useful as a control: both are trained from scratch end to end and each with its own best recipe. If LeWM beats PLDM, the credit goes to the SIGReg recipe, not to training from scratch.
 
 Note that the published DINO-WM also receives the agent's true position and velocity from the simulator. LeWM and PLDM see pixels only. I report DINO-WM + proprio where I compare with the paper, and a pixels-only DINO-WM wherever robustness is the question.
 
-To evaluate those models, each episode starts on a frame of a recorded trajectory, and the goal is the frame 25 steps later, so the goal state is always reachable. The inference set is set once and for all, every model is evaluated exactly on the same episodes. That lets me compare models episode by episode, which is more precise than comparing two noisy success rates. I report the paired difference with a 95% confidence interval, and an exact McNemar test on the episodes where the two models disagree (Appendix A).
+To evaluate those models, each episode starts on a frame of a recorded trajectory, and the goal is the frame 25 steps later, so the goal state is always reachable. The inference data is set once and for all, every model is evaluated exactly on the same episodes. That lets me compare models episode by episode, which is more precise than comparing two noisy success rates. I report the paired difference with a 95% confidence interval, and an exact McNemar test on the episodes where the two models disagree (Appendix A).
 
 ## Part 1. Reproduction
 
@@ -54,7 +54,7 @@ Before we start stress testing the model, let's reproduce the published results.
 
 **PushT planning success rate (%)**
 
-| model | paper (n=50) | this work, standard eval (n=1000) | this work, re-rendered eval (n=100) |
+| model | paper (n=50) | this work, standard eval (n=1000) | baseline for Part 2 (re-rendered, n=100) |
 |---|---|---|---|
 | LeWM (SIGReg, from scratch) | 96 ± 2.8 | **92.1 ± 0.7** | **88.7 ± 1.5** |
 | DINO-WM (frozen DINOv2-S) + proprio | 92 ± 1.6 | 91.0 (1 seed) | 79.0 ± 1.4 |
@@ -71,7 +71,7 @@ episodes).*
 
 > **A note on the gap.** I couldn't close the ~4 point gap with the paper. The learning rate schedule looked like a discrepancy (I opened a GitHub issue). But that wasn't it, my best efforts to match the paper exactly resulted in a slightly worse success rate (89.0 vs 91.8, p = 0.006). 
 
-> **One more side note.** I was a bit disappointed here: SIGReg is simpler than VICReg but it is not the single hyperparameter the paper suggests. The learning rate scheduling moves LeWM by ~3 points and that's one of the few things I tested. The paper's number may lack statistical significance to reveal an effect in those small gaps. It evaluated on a shared set of 50 episodes. Its reported ±2.8 is the spread across training seeds only. In that setting, a measured 96% means a true success rate in [87%, 99%] (95% confidence interval). I measured 92.1%. Put differently, a model at a true 92% scores ≥ 96% on about one random 50-episode set in 4. That's why I evaluate on 1000. Every comparison I made below is between models I trained myself, so the gap doesn't affect me much.
+> **One more side note.** I was a bit disappointed here: SIGReg is simpler than VICReg but it is not the single hyperparameter the paper suggests. The learning rate scheduling moves LeWM by ~3 points and that's one of the few things I tested. The paper's number may lack statistical significance to reveal an effect in those small gaps. It evaluated on a shared set of 50 episodes. Its reported ±2.8 is the spread across training seeds only. In that setting, a measured 96% means a true success rate in [87%, 99%] (95% confidence interval). I measured 92.1%. That's why I evaluate on 1000. Every comparison I made below is between models I trained myself, so the gap doesn't affect me much.
 
 The last column is the one the rest of this post builds on. To apply a visual shift, I have to
 render the start and goal frames myself, so every shift result from here on, "no shift" included,
