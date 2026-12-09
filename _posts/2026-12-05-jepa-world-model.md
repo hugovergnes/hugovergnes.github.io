@@ -143,7 +143,7 @@ position, which is exactly what the planner needs. With augmentation, frames fro
 clips also differ in look, and the look changes every pixel, so it's a much easier way to
 spread the batch out. And the prediction loss doesn't filter it out either. It only penalises what it can't
 predict, and with one draw per clip, the look never changes between frames, so it's trivially
-predictable. (Two-view's cross-view prediction removes exactly that loophole.)
+predictable.
 
 My best explanation is that the encoder leans on the look and squeezes position into a small
 corner of the embedding. I didn't directly test whether the embedding encodes the look (say,
@@ -154,7 +154,7 @@ rollout the prediction errors grow 3.3 times larger than the motion itself. The 
 up ranking noise.
 
 In the end, showing the model many looks doesn't make it ignore them. The model only ignores
-something when its loss punishes it for keeping it. With augmentation alone, nothing did because SIGReg was happy to spread samples based on colours. That's what the two-view setup adds next.
+something when its loss punishes it for keeping it. With augmentation alone, nothing did because SIGReg was happy to spread samples based on colours.
 
 So the natural next step is to train the model in a way that punishes it for spreading the point cloud based on undescriptive "look" features. A 2-view approach is suited for that: take a clip and augment it twice, so we get two views the same world state.
 
