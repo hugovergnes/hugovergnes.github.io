@@ -82,7 +82,7 @@ a few points (Appendix C), so don't compare it with the standard eval column. Wi
 
 Let's start making the world look different. Each episode keeps the start and goal positions from its recorded trajectory. Only the look changes, and the shift applies to what the model sees: the start, the goal, and every frame of the episode.
 
-I used 16 shifts. 8 *development* shifts guided my design choices and kept 8 *held-out* shifts for test. 
+I used 16 shifts. 8 development shifts guided my design choices, and I kept 8 held-out shifts for testing.
 Only the held-out set measures robustness to unforeseen change.
 
 | What changes | Development (8) | Held-out (8) |
@@ -248,7 +248,7 @@ Of the 2 failures, scrambling of the embedding space is the catastrophic one bec
 So the first thing I'd like to try is to get there on a budget. Every model in this post can be trained on a single consumer GPU: a LeWM model takes about 3.6 hours on my RTX 5090, and it plans as well as a world model built on a frozen foundation encoder.
 That's what SIGReg buys but the encoder only ever saw PushT. With [little-lm](/little-lm-3-8b/), I pretrained a language model from scratch for $998. I'd like to try the same thing here: pretrain the encoder with SIGReg on a lot of diverse video, and see if a single researcher on a budget can get the robustness DINOv2 has. Of course, this will present many challenges (dataset, evaluation, limited compute, etc.), but this technology will shape the future, so it shouldn't only be built by big labs.
 
-Even if that works, it would still leave the sliding. Even DINO-WM suffers from it, so the predictor needs its own fix. I list a few ideas in Appendix F, along with other experiments I'd like to run.
+Even if that works, it would still leave the sliding. DINO-WM suffers from it too, so the predictor needs its own fix. I list a few ideas in Appendix F, along with other experiments I'd like to run.
 
 ---
 {: style="margin: 4rem 0; border-top: 3px solid var(--global-theme-color)" }
@@ -363,15 +363,13 @@ failure that's left, it might be fixable without touching the encoder. Train the
 slid embeddings, so the drop-off point is no longer unknown ground. Or, even cheaper, estimate
 the slide at test time and subtract it. I haven't tested either.
 
-For Part 2, a simpler fix I only thought of afterwards: apply the same augmentation to every clip in a batch. If all clips share one look,
-SIGReg can't spread the batch by look anymore, so the shortcut from Part 2 disappears without
-needing two views. There's a catch: the projector uses BatchNorm, which removes anything
-shared across the batch, so the encoder might keep the look anyway, for free.
+For Part 2, a simpler fix I only thought of afterwards: apply the same augmentation to every
+clip in a batch, so SIGReg can't spread the batch by look. The catch: the projector's BatchNorm
+removes anything shared across the batch, so the encoder might keep the look anyway.
 
-I'd also pretrain the SIGReg encoder on a large amount of curated, diverse video first, and
-only then train on PushT: can a from-scratch recipe, on a consumer GPU, buy what DINOv2's
-pretraining bought? A data-efficient optimizer would help there. I tried one, Muon, along the
-way, but it reached a lower loss and planned worse at 10 epochs (88–89 vs 92); lower loss
-never meant better planning anywhere in this project. And a few smaller ones: fine-tune a pretrained
-encoder end to end with SIGReg (does it keep its robustness?), and sweep the background from
-white to black to find exactly where LeWM's cliff is.
+For the pretraining in "What's next", a data-efficient optimizer would help. I tried Muon along
+the way: it reached a lower loss but planned worse (88–89 vs 92 at 10 epochs). Lower loss never
+meant better planning anywhere in this project.
+
+Smaller ones: fine-tune a pretrained encoder end to end with SIGReg (does it keep its
+robustness?), and sweep the background from white to black to find exactly where LeWM's cliff is.
