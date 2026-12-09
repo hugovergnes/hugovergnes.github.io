@@ -80,11 +80,10 @@ a few points (Appendix C), so don't compare it with the standard eval column. Wi
 
 ## Part 2. A look into distribution shift
 
-Let's start making the world look different. We apply transforms to the image.
-Each episode keeps the start and goal positions from its recorded trajectory. Only the look changes, and the shift applies to what the model sees: the start, the goal, and every frame of the episode.
+Let's start making the world look different. Each episode keeps the start and goal positions from its recorded trajectory. Only the look changes, and the shift applies to what the model sees: the start, the goal, and every frame of the episode.
 
-I used 16 shifts. 8 *development* shifts guided my design choices and 8 *held-out* shifts for test. 
-Only the held-out set measures robustness to unforeseen change. See the table below for the split.
+I used 16 shifts. 8 *development* shifts guided my design choices and kept 8 *held-out* shifts for test. 
+Only the held-out set measures robustness to unforeseen change.
 
 | What changes | Development (8) | Held-out (8) |
 |---|---|---|
@@ -95,7 +94,7 @@ Only the held-out set measures robustness to unforeseen change. See the table be
 | Goal marker | pink | removed |
 | Whole image | grayscale, blur | low resolution |
 
-Now that all our models are trained on basic PushT, let's look at the inference on the set of 8 development shifts.
+After training, let's see how the models do on the 8 development shifts.
 
 ![Development shifts](/assets/img/jepa/shift_collapse.svg)
 
