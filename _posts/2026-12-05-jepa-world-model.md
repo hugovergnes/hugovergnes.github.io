@@ -17,7 +17,7 @@ og_image: /assets/img/jepa/og_image.png
 >   prevent the scrambling. Nothing I tried prevents the sliding.
 {: .block-tip style="font-size: 1rem" }
 
-![Figure 1](/assets/img/jepa/figure1.svg)
+![Figure 1](/assets/img/jepa/figure1.svg){: style="max-width: 100%; height: auto" }
 
 *Figure 1. **(a)** The training world and five held-out shifts: same positions and physics but
 different look. **(b)** Planning success with no shift vs the mean of eight held-out shifts.
@@ -97,7 +97,7 @@ Only the held-out set measures robustness to unforeseen change.
 
 After training, let's see how the models do on the 8 development shifts.
 
-![Development shifts](/assets/img/jepa/shift_collapse.svg)
+![Development shifts](/assets/img/jepa/shift_collapse.svg){: style="max-width: 100%; height: auto" }
 
 *Figure 2. Planning success under the eight development shifts, one panel per model, sorted by
 LeWM's score. Light bar: no shift. Bar: mean over seeds; thin line: range across seeds; dashed
@@ -181,7 +181,7 @@ But on the held-out shifts, it roughly doubles LeWM's average, from 26.8 to 51.0
 
 *Mean over seeds (3 for LeWM / PLDM models, 2 for DINO-WM). "Kept" = held-out mean ÷ no shift.*
 
-![Held-out shifts](/assets/img/jepa/shift_heldout.svg)
+![Held-out shifts](/assets/img/jepa/shift_heldout.svg){: style="max-width: 100%; height: auto" }
 
 *Figure 3. Planning success under the eight held-out shifts, one panel per model, sorted by
 how much two-view gains over LeWM. Two-view rescues the recoloured agent and light-blue
@@ -206,7 +206,7 @@ A shift perturbs the embedding in two ways:
 
 I measured both on a small diagnostic set of 64 episodes, encoding each start frame clean and under every shift. For the scrambling, I used nearest-neighbour accuracy: for each shifted frame, is the closest clean embedding its own? For the sliding, I took the distance between the clean and shifted embeddings of the same frame and divided it by the distance from clean start to goal. So at 1.0, changing the colours moves the embedding as much as going from start to goal.
 
-![Where it breaks](/assets/img/jepa/where_it_breaks.svg)
+![Where it breaks](/assets/img/jepa/where_it_breaks.svg){: style="max-width: 100%; height: auto" }
 
 *Figure 4. Left: nearest-neighbour accuracy. Right: distance between the clean and 
 shifted embeddings, divided by the start-to-goal distance. 64 episodes, mean over seeds.*
@@ -351,7 +351,7 @@ every cell. Held-out shifts were frozen before the study and never used for desi
 
 ### E. Shift gallery
 
-![Shift gallery](/assets/img/jepa/shift_gallery.svg)
+![Shift gallery](/assets/img/jepa/shift_gallery.svg){: style="max-width: 100%; height: auto" }
 
 *Figure 5. The start frame of one episode under each of the 16 shifts. Positions and physics are
 unchanged; only the look differs. The green T is the goal marker, a hint drawn on the floor; the
