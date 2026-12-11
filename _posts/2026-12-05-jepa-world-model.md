@@ -12,9 +12,9 @@ og_image: /assets/img/jepa/og_image.png
 >   world model built on frozen DINOv2-S that also gets the agent's true state (92.1 vs 91.0, n=1000). It plans ~90x faster, and beats the VICReg-based PLDM by ~18 points.
 > - **Change only the colours and it falls to random on almost every colour shift.** PLDM falls the same way, so the cause is training on a single world, not the regulariser.
 > - **Invariance has to be in the loss.** A two-view
->   invariance term brings it level with pixels-only DINO-WM on held-out shifts (51 vs 48), at a cost of ~7 points in distribution.
+>   invariance term brings it level with pixels-only DINO-WM on held-out shifts (51 vs 48), at a cost of ~9 points in distribution.
 > - **A shift can scramble the embedding map or slide it.** Pretraining and two-view largely
->   prevent the scrambling. Nothing I tried prevents the sliding.
+>   prevent the scrambling. Nothing I tried fully prevents the sliding.
 {: .block-tip style="font-size: 1rem" }
 
 ![Figure 1](/assets/img/jepa/figure1.svg){: style="max-width: 100%; height: auto" }
@@ -47,7 +47,7 @@ I looked at 3 models:
 
 Note that the published DINO-WM also receives the agent's true position and velocity from the simulator. LeWM and PLDM see pixels only. I report DINO-WM + proprio where I compare with the paper, and a pixels-only DINO-WM wherever robustness is the question.
 
-To evaluate those models, each episode starts on a frame of a recorded trajectory, and the goal is the frame 25 steps later, so the goal state is always reachable. The inference data is set once and for all, every model is evaluated exactly on the same episodes. That lets me compare models episode by episode, which is more precise than comparing two noisy success rates. I report the paired difference with a 95% confidence interval, and an exact McNemar test on the episodes where the two models disagree (Appendix A).
+To evaluate those models, each episode starts on a frame of a recorded trajectory, and the goal is the frame 25 steps later, so the goal state is always reachable. Within each eval, every model is evaluated on exactly the same episodes. That lets me compare models episode by episode, which is more precise than comparing two noisy success rates. I report the paired difference with a 95% confidence interval, and an exact McNemar test on the episodes where the two models disagree (Appendix A).
 
 ## Part 1. Reproduction
 
@@ -103,11 +103,11 @@ After training, let's see how the models do on the 8 development shifts.
 LeWM's score. Light bar: no shift. Bar: mean over seeds; thin line: range across seeds; dashed
 line: random policy (4.4). Numbers in Appendix D.*
 
-Wow! LeWM and PLDM fall to random-policy level on every colour shift except the small goal marker. PLDM collapses exactly like LeWM, so the regulariser isn't the cause. Beige is as fatal as black. Recolouring the small goal costs LeWM a third (89 → 62); recolouring anything large costs everything.
+Wow! LeWM and PLDM fall to random-policy level on every colour shift except the small goal marker. PLDM collapses exactly like LeWM, so the regulariser isn't the cause. Beige is as fatal as black. Recolouring the small goal costs LeWM a third (89 → 62); recolouring anything else costs everything.
 
 On the other hand, pixels-only DINO-WM keeps most of its score (mean 56 over the 8 shifts vs LeWM's 21). Proprio helps everywhere: it adds 11 points with no shift and up to 25 on the gray background. As expected, proprio makes the largest difference when the image is hard to read.
 
-Alright, how to fix then? The simplest fix would be to apply augmentations, as an attempt to steer the model toward the things that actually describe the world. Like the shape of the T instead of its colour. DINO-WM probably gets a lot of its robustness from the augmentations DINOv2 was trained
+Alright, how to fix it then? The simplest fix would be to apply augmentations, as an attempt to steer the model toward the things that actually describe the world. Like the shape of the T instead of its colour. DINO-WM probably gets a lot of its robustness from the augmentations DINOv2 was trained
 with, so I just borrowed those: colour jitter, grayscale and blur. One draw per clip, applied to all its frames, so each clip looks like a consistent "other world", just like an eval shift.
 
 The augmentations at train time still look different from the shifts
@@ -184,7 +184,7 @@ But on the held-out shifts, it roughly doubles LeWM's average, from 26.8 to 51.0
 ![Held-out shifts](/assets/img/jepa/shift_heldout.svg){: style="max-width: 100%; height: auto" }
 
 *Figure 3. Planning success under the eight held-out shifts, one panel per model, sorted by
-how much two-view gains over LeWM. Two-view rescues the recoloured agent and light-blue
+how much two-view gains over LeWM. Two-view rescues the green agent and light-blue
 background, not the dark or textured backgrounds or the yellow block. Light bar: no shift;
 thin line: range across seeds; dashed line: random policy.*
 
